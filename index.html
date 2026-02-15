@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+    <meta charset="UTF-8">
+    <title>Математическа Академия</title>
+    <style>
+        body { 
+            font-family: 'Arial Rounded MT Bold', sans-serif; 
+            background-image: url('background.png'); 
+            background-size: cover; 
+            background-position: center; 
+            background-attachment: fixed; 
+            text-align: center; margin: 0; padding: 20px; min-height: 100vh;
+        }
+        .container { max-width: 700px; margin: auto; background: rgba(255, 255, 255, 0.95); padding: 30px; border-radius: 40px; border: 8px solid #4fc3f7; box-shadow: 0 10px 20px rgba(0,0,0,0.2); position: relative; }
+        h1 { color: #f57c00; font-size: 35px; }
+        .score-board { font-size: 26px; color: #388e3c; font-weight: bold; margin-bottom: 15px; }
+        
+        /* Бутони */
+        .btn { font-size: 22px; padding: 15px 30px; margin: 10px; border: none; border-radius: 20px; cursor: pointer; color: white; font-weight: bold; transition: 0.3s; }
+        .btn-green { background: #66bb6a; box-shadow: 0 5px 0 #388e3c; }
+        .btn-blue { background: #42a5f5; box-shadow: 0 5px 0 #1976d2; }
+        .btn-orange { background: #ffa726; box-shadow: 0 5px 0 #f57c00; }
+        .btn:active { transform: translateY(3px); box-shadow: none; }
+        
+        /* Игрални елементи */
+        .problem { font-size: 80px; margin: 20px; color: #2c3e50; }
+        input { font-size: 50px; width: 140px; text-align: center; border: 5px solid #ffcc00; border-radius: 20px; outline: none; }
+        .hint-box { background: #f1f8e9; padding: 15px; border-radius: 20px; border: 3px dashed #8bc34a; margin-top: 15px; font-size: 20px; }
+
+        /* Екран за движения */
+        .options-container { display: flex; justify-content: space-around; margin-top: 20px; }
+        .option { cursor: pointer; padding: 15px; border-radius: 20px; background: white; border: 4px dashed #ccc; width: 45%; }
+        .option:hover { background: #fffde7; border-color: #ff9800; }
+        .kid-emoji { font-size: 80px; display: block; }
+        
+        #victory-screen { display: none; flex-direction: column; justify-content: center; align-items: center; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="main-menu">
+        <h1>🌟 Математическа Академия 🌟</h1>
+        <p>Избери ниво на трудност:</p>
+        <button class="btn btn-green" onclick="maxNum=5; alert('Ниво: До 5')">Ниво 1: До 5</button>
+        <button class="btn btn-blue" onclick="maxNum=10; alert('Ниво: До 10')">Ниво 2: До 10</button>
+        <hr>
+        <p>Избери вид игра:</p>
+        <button class="btn btn-orange" onclick="startApp('classic', 'multiply')">☀️ Класическо Умножение</button>
+        <button class="btn btn-orange" onclick="startApp('classic', 'divide')">☁️ Класическо Деление</button>
+        <br>
+        <button class="btn btn-green" onclick="startApp('active', 'multiply')" style="background:#9c27b0; box-shadow: 0 5px 0 #7b1fa2;">🏃 Раздвижване (1-6)</button>
+    </div>
+
+    <div id="game-area" style="display:none;">
+        <div class="score-board">Звезди: <span id="score-val">0</span> / 10 ⭐</div>
+        <div id="problem" class="problem"></div>
+        
+        <div id="classic-controls">
+            <input type="number" id="user-answer" placeholder="?">
+            <br><br>
+            <button class="btn btn-green" onclick="checkClassic()">Провери!</button>
+        </div>
+
+        <div id="active-controls" style="display:none;">
+            <div class="options-container">
+                <div class="option" onclick="checkActive(0)">
+                    <span class="kid-emoji">🙋‍♂️</span>
+                    <div id="opt0" style="font-size:40px; font-weight:bold;">?</div>
+                    <small>Лява ръка</small>
+                </div>
+                <div class="option" onclick="checkActive(1)">
+                    <span class="kid-emoji">🙋‍♀️</span>
+                    <div id="opt1" style="font-size:40px; font-weight:bold;">?</div>
+                    <small>Дясна ръка</small>
+                </div>
+            </div>
+        </div>
+
+        <div id="hints-area" class="hint-box"></div>
+        <div id="message" style="font-size:24px; margin-top:15px; font-weight:bold; height:30px;"></div>
+        <br>
+        <button onclick="location.reload()" style="background:none; border:none; color:grey; text-decoration:underline; cursor:pointer;">Назад към менюто</button>
+    </div>
+
+    <div id="victory-screen">
+        <span style="font-size:100px;">🏆</span>
+        <h1>ТИ СИ ШАМПИОН!</h1>
+        <p style="font-size:20px;">Поздравления! Събра 10 звезди!</p>
+        <button class="btn btn-green" onclick="location.reload()">Играй пак!</button>
+    </div>
+</div>
+
+<script>
+    let currentAnswer, mode, gameType, maxNum = 10, score = 0, correctPos;
+
+    function startApp(type, selectedMode) {
+        gameType = type;
+        mode = selectedMode;
+        if (gameType === 'active') maxNum = 6; // Ограничение за активната игра
+        
+        document.getElementById('main-menu').style.display = 'none';
+        document.getElementById('game-area').style.display = 'block';
+        
+        if (gameType === 'active') {
+            document.getElementById('classic-controls').style.display = 'none';
+            document.getElementById('active-controls').style.display = 'block';
+        }
+        nextQuestion();
+    }
+
+    function nextQuestion() {
+        if (score >= 10) {
+            document.getElementById('game-area').style.display = 'none';
+            document.getElementById('victory-screen').style.display = 'flex';
+            return;
+        }
+
+        let a = Math.floor(Math.random() * (maxNum - 1)) + 2;
+        let b = Math.floor(Math.random() * (maxNum - 1)) + 2;
+
+        if (mode === 'multiply') {
+            currentAnswer = a * b;
+            document.getElementById('problem').innerHTML = `${a} × ${b}`;
+        } else {
+            let product = a * b;
+            currentAnswer = a;
+            document.getElementById('problem').innerHTML = `${product} ÷ ${b}`;
+        }
+
+        if (gameType === 'classic') {
+            showHints(currentAnswer);
+        } else {
+            setupActiveOptions(currentAnswer);
+        }
+        
+        document.getElementById('user-answer').value = '';
+        document.getElementById('message').innerHTML = "";
+    }
+
+    function showHints(correct) {
+        let h1 = correct + 2, h2 = Math.abs(correct - 3);
+        let hints = [correct, h1, h2].sort(() => Math.random() - 0.5);
+        document.getElementById('hints-area').innerHTML = "Помощ: " + hints.join(" , ");
+    }
+
+    function setupActiveOptions(correct) {
+        let wrong = correct + (Math.random() > 0.5 ? 2 : -1);
+        if (wrong <= 0 || wrong === correct) wrong = correct + 3;
+        correctPos = Math.floor(Math.random() * 2);
+        document.getElementById('opt' + correctPos).innerText = correct;
+        document.getElementById('opt' + (1 - correctPos)).innerText = wrong;
+        document.getElementById('hints-area').innerHTML = "Избери детето с правилния отговор!";
+    }
+
+    function checkClassic() {
+        let val = document.getElementById('user-answer').value;
+        processResult(val == currentAnswer);
+    }
+
+    function checkActive(pos) {
+        processResult(pos === correctPos);
+    }
+
+    function processResult(isCorrect) {
+        let msg = document.getElementById('message');
+        if (isCorrect) {
+            score++;
+            document.getElementById('score-val').innerText = score;
+            msg.innerHTML = "🎯 ВЯРНО! +1 ⭐"; msg.style.color = "green";
+            setTimeout(nextQuestion, 1200);
+        } else {
+            msg.innerHTML = "❌ Опитай пак!"; msg.style.color = "red";
+        }
+    }
+</script>
+</body>
+</html>
